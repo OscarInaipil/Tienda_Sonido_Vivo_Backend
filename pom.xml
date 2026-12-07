@@ -18,6 +18,7 @@
         <module>common-lib</module>
         <module>eureka-server</module>
         <module>ms-auth</module>
+        <module>ms-catalogo</module>
     </modules>
 
     <properties>
