@@ -1,6 +1,9 @@
 # Sonido Vivo — Backend
 
-API REST de la tienda Sonido Vivo para DSY1104 Desarrollo Fullstack II (Duoc UC), caso Forma B. Este backend vive en la rama `backend` del repo; el frontend está en `main`.
+API REST de la tienda Sonido Vivo para DSY1104 Desarrollo Fullstack II (Duoc UC), caso Forma B.
+
+- **Repositorio Backend (este repo):** https://github.com/OscarInaipil/Tienda_Sonido_Vivo_Backend
+- **Repositorio Frontend:** https://github.com/IgnacioVilchesTapia/Tienda_Sonido_Vivo
 
 ## Integrantes
 
@@ -88,33 +91,38 @@ Swagger: `http://localhost:8080/swagger-ui.html`
 Con XAMPP encendido (MySQL en el puerto 3306, usuario `root` sin clave). La base `tienda_sonido_vivo` se crea sola.
 
 ```
-git checkout backend
+git clone https://github.com/OscarInaipil/Tienda_Sonido_Vivo_Backend.git
+cd Tienda_Sonido_Vivo_Backend
 ./mvnw spring-boot:run
 ```
 
 En Windows: `mvnw.cmd spring-boot:run`, o ejecutar `BackendTiendaSonidoVivoApplication` desde IntelliJ o VS Code.
 
-Con el frontend en desarrollo (`npm run dev` en la rama `main`), Vite reenvía `/api` a `localhost:8080`.
+Con el frontend en desarrollo (`npm run dev` en el repositorio `Tienda_Sonido_Vivo`), Vite reenvía `/api` a `localhost:8080`.
 
-## Despliegue en AWS (EC2 con Docker)
+## Despliegue en AWS (2 EC2 + 1 VPC con Docker)
 
-En la instancia se clona el repo dos veces: el frontend y la rama `backend`, una carpeta al lado de la otra.
+El despliegue separa las capas en **dos instancias EC2** dentro de la misma **VPC**:
+
+1. **EC2-Backend (`sg-backend`):** ejecuta MySQL 8 y Spring Boot (puerto `8080`) con Docker Compose. Su Security Group restringe el puerto `8080` únicamente al Security Group del Frontend (`sg-frontend`) o red interna de la VPC; el puerto `3306` de MySQL permanece aislado en la red interna de Docker.
+2. **EC2-Frontend (`sg-frontend`):** clona el repositorio del frontend (`Tienda_Sonido_Vivo`), abre el puerto `80` a Internet y usa Nginx como Reverse Proxy para servir la aplicación React y reenviar `/api`, `/swagger-ui` y `/v3/api-docs` hacia la IP privada de `EC2-Backend:8080`.
+
+### Levantar el Backend en `EC2-Backend`
 
 ```
-git clone https://github.com/IgnacioVilchesTapia/Tienda_Sonido_Vivo.git
-git clone -b backend https://github.com/IgnacioVilchesTapia/Tienda_Sonido_Vivo.git Tienda_Sonido_Vivo_Backend
+git clone https://github.com/OscarInaipil/Tienda_Sonido_Vivo_Backend.git
 cd Tienda_Sonido_Vivo_Backend
 bash deploy/instalar-docker.sh
-sudo docker compose -f deploy/docker-compose.yml up -d --build
+sudo docker compose -f deploy/docker-compose.yml up -d --build mysql backend
 ```
 
-Queda así:
+Queda disponible a través de la IP pública de `EC2-Frontend`:
 
-- Tienda: `http://IP-PUBLICA/`
-- Swagger: `http://IP-PUBLICA/swagger-ui.html`
-- API: `http://IP-PUBLICA/api/v1/productos`
+- Tienda: `http://IP-PUBLICA-FRONTEND/`
+- Swagger: `http://IP-PUBLICA-FRONTEND/swagger-ui.html`
+- API: `http://IP-PUBLICA-FRONTEND/api/v1/productos`
 
-Para actualizar después de un cambio: `git pull` en las dos carpetas y repetir el último comando.
+Para actualizar después de un cambio: `git pull origin main` y volver a ejecutar el comando de `docker compose`.
 
 ## Carpetas
 
