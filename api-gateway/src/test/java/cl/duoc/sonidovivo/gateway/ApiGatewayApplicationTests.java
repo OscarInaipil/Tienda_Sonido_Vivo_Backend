@@ -2,6 +2,7 @@ package cl.duoc.sonidovivo.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URI;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -93,6 +94,16 @@ class ApiGatewayApplicationTests {
 
         client.get()
                 .uri("/api/v1/usuarios//interno/c.pizarro@duoc.cl")
+                .exchange()
+                .expectStatus().isForbidden();
+
+        client.post()
+                .uri(URI.create("http://localhost:" + port + "/api/v1/productos/%69nterno/descontar-stock"))
+                .exchange()
+                .expectStatus().isForbidden();
+
+        client.get()
+                .uri(URI.create("http://localhost:" + port + "/api/v1/usuarios/%69nterno/c.pizarro@duoc.cl"))
                 .exchange()
                 .expectStatus().isForbidden();
     }

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
+import org.springframework.web.util.UriUtils;
 import reactor.core.publisher.Mono;
 
 @Component
@@ -41,7 +42,13 @@ public class RutasInternasFilter implements WebFilter, Ordered {
         if (ruta == null) {
             return false;
         }
-        String normalizada = ruta.replaceAll("/+", "/").toLowerCase(Locale.ROOT);
+        String decodificada;
+        try {
+            decodificada = UriUtils.decode(ruta, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+        String normalizada = decodificada.replaceAll("/+", "/").toLowerCase(Locale.ROOT);
         return normalizada.equals("/api/v1/productos/interno")
                 || normalizada.startsWith("/api/v1/productos/interno/")
                 || normalizada.equals("/api/v1/usuarios/interno")
