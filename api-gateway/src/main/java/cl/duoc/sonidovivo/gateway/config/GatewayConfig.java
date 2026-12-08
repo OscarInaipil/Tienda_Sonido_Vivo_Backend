@@ -20,6 +20,18 @@ public class GatewayConfig {
                 .route("ms-ventas", r -> r
                         .path("/api/v1/boletas/**", "/api/v1/reportes/**")
                         .uri("lb://ms-ventas"))
+                .route("openapi-ms-auth", r -> r
+                        .path("/v3/api-docs/ms-auth")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms-auth"))
+                .route("openapi-ms-catalogo", r -> r
+                        .path("/v3/api-docs/ms-catalogo")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms-catalogo"))
+                .route("openapi-ms-ventas", r -> r
+                        .path("/v3/api-docs/ms-ventas")
+                        .filters(f -> f.setPath("/v3/api-docs"))
+                        .uri("lb://ms-ventas"))
                 .build();
     }
 }
