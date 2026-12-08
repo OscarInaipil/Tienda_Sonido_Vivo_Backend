@@ -20,6 +20,7 @@
         <module>ms-auth</module>
         <module>ms-catalogo</module>
         <module>ms-ventas</module>
+        <module>api-gateway</module>
     </modules>
 
     <properties>
