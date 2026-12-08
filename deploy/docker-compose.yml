@@ -4,8 +4,8 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    mem_limit: 512m
     environment:
-      MYSQL_DATABASE: tienda_sonido_vivo
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-sonidovivo2026}
       TZ: America/Santiago
     volumes:
@@ -17,26 +17,144 @@ services:
       retries: 12
       start_period: 30s
 
-  backend:
-    build: ..
+  eureka-server:
+    build:
+      context: ..
+      dockerfile: eureka-server/Dockerfile
     restart: unless-stopped
+    mem_limit: 384m
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/tienda_sonido_vivo?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago
+      TZ: America/Santiago
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8761/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  ms-auth:
+    build:
+      context: ..
+      dockerfile: ms-auth/Dockerfile
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/tienda_auth?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago
       DB_USER: root
       DB_PASSWORD: ${DB_PASSWORD:-sonidovivo2026}
+      EUREKA_URL: http://eureka-server:8761/eureka/
       JWT_SECRETO: ${JWT_SECRETO:-sonido-vivo-clave-de-desarrollo-cambiar-en-produccion-2026}
       TZ: America/Santiago
     depends_on:
       mysql:
         condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/v3/api-docs >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  ms-catalogo:
+    build:
+      context: ..
+      dockerfile: ms-catalogo/Dockerfile
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/tienda_catalogo?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-sonidovivo2026}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      JWT_SECRETO: ${JWT_SECRETO:-sonido-vivo-clave-de-desarrollo-cambiar-en-produccion-2026}
+      TZ: America/Santiago
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/api/v1/estado >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  ms-ventas:
+    build:
+      context: ..
+      dockerfile: ms-ventas/Dockerfile
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/tienda_ventas?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Santiago
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-sonidovivo2026}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      JWT_SECRETO: ${JWT_SECRETO:-sonido-vivo-clave-de-desarrollo-cambiar-en-produccion-2026}
+      TZ: America/Santiago
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/v3/api-docs >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: api-gateway/Dockerfile
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CORS_ORIGENES: ${CORS_ORIGENES:-http://localhost:5173}
+      TZ: America/Santiago
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      ms-auth:
+        condition: service_healthy
+      ms-catalogo:
+        condition: service_healthy
+      ms-ventas:
+        condition: service_healthy
     ports:
       - "8080:8080"
+    networks:
+      default:
+        aliases:
+          - backend
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/v3/api-docs/swagger-config >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
 
   frontend:
-    build: ${FRONTEND_DIR:-../../Tienda_Sonido_Vivo}
+    profiles: ["frontend"]
+    build: ${FRONTEND_DIR:-../../Frontend Tienda Vivo/Tienda_Sonido_Vivo}
     restart: unless-stopped
+    mem_limit: 128m
     depends_on:
-      - backend
+      api-gateway:
+        condition: service_healthy
     ports:
       - "80:80"
 
