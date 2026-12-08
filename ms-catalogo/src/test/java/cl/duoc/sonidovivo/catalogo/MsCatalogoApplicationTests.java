@@ -15,16 +15,24 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.web.client.RestClient;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:catalogo_test;MODE=MySQL",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "eureka.client.enabled=false"
-})
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+                "spring.datasource.url=jdbc:h2:mem:catalogo_test;MODE=MySQL",
+                "spring.datasource.driver-class-name=org.h2.Driver",
+                "spring.datasource.username=sa",
+                "spring.datasource.password=",
+                "spring.jpa.hibernate.ddl-auto=create-drop",
+                "eureka.client.enabled=false"
+        }
+)
 class MsCatalogoApplicationTests {
+
+    @LocalServerPort
+    private int port;
 
     @Autowired
     private CategoriaRepository categoriaRepository;
@@ -65,5 +73,17 @@ class MsCatalogoApplicationTests {
         ))).isInstanceOf(ConflictoException.class);
 
         assertThat(productoRepository.findById("GA001").orElseThrow().getStock()).isEqualTo(stockInicial);
+    }
+
+    @Test
+    void openApiNoExponeEndpointsInternosDeStock() {
+        String openApi = RestClient.create("http://localhost:" + port)
+                .get()
+                .uri("/v3/api-docs")
+                .retrieve()
+                .body(String.class);
+
+        assertThat(openApi).contains("/api/v1/productos");
+        assertThat(openApi).doesNotContain("/interno/");
     }
 }

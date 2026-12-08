@@ -4,6 +4,7 @@ import cl.duoc.sonidovivo.catalogo.dto.ItemStockRespuestaDTO;
 import cl.duoc.sonidovivo.catalogo.dto.MovimientoStockDTO;
 import cl.duoc.sonidovivo.catalogo.dto.ProductoDTO;
 import cl.duoc.sonidovivo.catalogo.service.ProductoService;
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -79,14 +80,14 @@ public class ProductoController {
         return ResponseEntity.noContent().build();
     }
 
+    @Hidden
     @PostMapping("/interno/descontar-stock")
-    @Operation(summary = "Descuenta stock de forma atómica para ventas internas")
     public List<ItemStockRespuestaDTO> descontarStock(@Valid @RequestBody List<MovimientoStockDTO> items) {
         return productoService.descontarStock(items);
     }
 
+    @Hidden
     @PostMapping("/interno/restaurar-stock")
-    @Operation(summary = "Restaura stock de forma atómica al anular ventas")
     public List<ItemStockRespuestaDTO> restaurarStock(@Valid @RequestBody List<MovimientoStockDTO> items) {
         return productoService.restaurarStock(items);
     }

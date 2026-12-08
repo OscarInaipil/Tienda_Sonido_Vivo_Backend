@@ -61,4 +61,39 @@ class ApiGatewayApplicationTests {
                 .expectStatus().isOk()
                 .expectHeader().valueEquals("Access-Control-Allow-Origin", "http://localhost:5173");
     }
+
+    @Test
+    void bloqueaRutasInternasCon403() {
+        WebTestClient client = WebTestClient.bindToServer()
+                .baseUrl("http://localhost:" + port)
+                .build();
+
+        client.post()
+                .uri("/api/v1/productos/interno/descontar-stock")
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(403)
+                .jsonPath("$.error").isEqualTo("Prohibido");
+
+        client.post()
+                .uri("/api/v1/productos/interno/restaurar-stock")
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(403);
+
+        client.get()
+                .uri("/api/v1/usuarios/interno/c.pizarro@duoc.cl")
+                .exchange()
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(403)
+                .jsonPath("$.error").isEqualTo("Prohibido");
+
+        client.get()
+                .uri("/api/v1/usuarios//interno/c.pizarro@duoc.cl")
+                .exchange()
+                .expectStatus().isForbidden();
+    }
 }

@@ -3,6 +3,7 @@ package cl.duoc.sonidovivo.auth.controller;
 import cl.duoc.sonidovivo.auth.dto.UsuarioDTO;
 import cl.duoc.sonidovivo.auth.dto.UsuarioFormDTO;
 import cl.duoc.sonidovivo.auth.service.UsuarioService;
+import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -46,8 +47,8 @@ public class UsuarioController {
         return usuarioService.obtener(run);
     }
 
+    @Hidden
     @GetMapping("/interno/{correo}")
-    @Operation(summary = "Obtiene un usuario por su correo para uso interno")
     public UsuarioDTO obtenerInterno(@PathVariable String correo) {
         return usuarioService.obtenerPorCorreo(correo);
     }
